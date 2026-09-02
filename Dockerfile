@@ -17,7 +17,9 @@ RUN apt-get update -y || (sleep 5 && apt-get update -y) && \
     locale-gen en_US.UTF-8 && \
     rm -rf /var/lib/apt/lists/*
 
-RUN curl -fsSL https://pyenv.run | bash
+# ✅ الحل: تثبيت pyenv يدويًا بدون git clone
+RUN curl -fsSL https://github.com/pyenv/pyenv/archive/refs/heads/master.tar.gz | tar xz -C /root && \
+    mv /root/pyenv-master /root/.pyenv
 
 ENV PYENV_ROOT="/root/.pyenv"
 ENV PATH="$PYENV_ROOT/bin:$PYENV_ROOT/shims:$PATH"
@@ -98,7 +100,7 @@ done) &
     
     sleep 5
     if ! kill -0 $PUFFER_PID 2>/dev/null; then
-        echo "❌❌ PufferPanel crashed! Error logs:"
+        echo "PufferPanel crashed! Error logs:"
         cat /var/log/pufferpanel.log
         echo "Restarting PufferPanel in 5 seconds..."
         sleep 5
@@ -133,7 +135,7 @@ try:
         conn.commit()
         c.execute("SELECT id FROM users WHERE email='ELMINYAWE@localhost.com'")
         user_row = c.fetchone()
-        print("✅ Admin User created.")
+        print("Admin User created.")
     else:
         print("Admin User already exists.")
     
@@ -152,11 +154,11 @@ try:
             ) VALUES (?, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1)
         """, (user_id,))
         conn.commit()
-        print("✅ Admin permissions granted successfully!")
+        print("Admin permissions granted successfully!")
     else:
         c.execute("UPDATE permissions SET admin=1 WHERE user_id=?", (user_id,))
         conn.commit()
-        print("✅ Admin permissions updated.")
+        print("Admin permissions updated.")
 
 except Exception as e:
     print(f"Error: {e}")
@@ -170,12 +172,12 @@ PYEOF
   URL=$(grep -o 'https://[a-z0-9-]*\.trycloudflare\.com' /tmp/cf.log | tail -n 1)
   
   echo "=========================================================="
-  echo "  ✅ WEB TERMINAL IS READY!"
+  echo "  WEB TERMINAL IS READY!"
   echo "  Link : ${URL:-Waiting for Cloudflare Tunnel...}"
   echo "  User : root"
   echo "  Pass : ${ROOT_PASSWORD}"
   echo "=========================================================="
-  echo "  🚀 PufferPanel is running on port 8080"
+  echo "  PufferPanel is running on port 8080"
   echo "  URL  : (Railway Settings -> Networking -> Port 8080)"
   echo "  Email: ELMINYAWE@localhost.com"
   echo "  Pass : ELMINYAWE"
