@@ -1,0 +1,116 @@
+# API smoke tests - NO browser, NO network required.
+# Run: pytest tests/test_api.py
+import pytest
+from fastapi.testclient import TestClient
+
+from elminyawe import config
+from elminyawe.api import app
+
+client = TestClient(app)
+
+
+def test_root():
+    r = client.get("/")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["name"] == config.SERVICE_NAME
+    assert body["version"] == config.VERSION
+    assert "POST /v1" in body["endpoints"]
+    assert "GET/POST /clearance" in body["endpoints"]
+
+
+def test_health_shape():
+    r = client.get("/health")
+    assert r.status_code == 200
+    body = r.json()
+    assert body["version"] == config.VERSION
+    assert "browser" in body
+    assert "pool" in body and "workers" in body["pool"]
+    assert isinstance(body["max_concurrent"], int)
+
+
+def test_v1_requires_url():
+    r = client.post("/v1", json={})
+    assert r.status_code == 400
+    assert r.json()["status"] == "error"
+
+
+def test_v1_rejects_bad_url():
+    r = client.post("/v1", json={"url": "ftp://nope"})
+    assert r.status_code == 400
+    assert "url" in r.json()["message"].lower()
+
+
+def test_v1_rejects_bad_browser():
+    r = client.post("/v1", json={"url": "https://example.com", "browser": "firefox"})
+    assert r.status_code == 400
+
+
+def test_solve_get_missing_url_maps_to_400():
+    r = client.get("/solve")
+    assert r.status_code == 400
+
+
+def test_task_requires_url():
+    r = client.post("/task", json={})
+    assert r.status_code == 400
+
+
+def test_result_unknown_task_404():
+    r = client.get("/result", params={"task_id": "definitely-not-a-task"})
+    assert r.status_code == 404
+
+
+def test_tasks_list_shape():
+    r = client.get("/tasks")
+    assert r.status_code == 200
+    body = r.json()
+    assert {"status", "active_tasks", "total_tracked", "tasks"} <= set(body)
+
+
+def test_siteverify_requires_secret():
+    r = client.get("/siteverify", params={"token": "0.someTokenValue"})
+    assert r.status_code == 400
+
+
+def test_siteverify_requires_token():
+    r = client.post("/siteverify", json={"secret": "0x secretx"})
+    assert r.status_code == 400
+
+
+def test_clearance_requires_url():
+    r = client.post("/clearance", json={})
+    assert r.status_code == 400
+
+
+# ---- v4.0.0 multi-captcha endpoints (validation paths, no network) ----
+
+def test_detect_requires_url():
+    r = client.get("/detect")
+    assert r.status_code == 400
+
+
+def test_recaptcha_v2_requires_url():
+    r = client.post("/recaptcha/v2", json={})
+    assert r.status_code == 400
+
+
+def test_recaptcha_v3_requires_url():
+    r = client.get("/recaptcha/v3")
+    assert r.status_code == 400
+
+
+def test_recaptcha_enterprise_requires_url():
+    r = client.post("/recaptcha/enterprise", json={})
+    assert r.status_code == 400
+
+
+def test_hcaptcha_requires_url():
+    r = client.get("/hcaptcha/solve")
+    assert r.status_code == 400
+
+
+def test_solve_rejects_bad_type():
+    r = client.post("/v1", json={"url": "https://example.com", "type": "wordpress"})
+    assert r.status_code == 400
+    assert "supported" in r.json()["message"]

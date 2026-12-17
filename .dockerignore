@@ -1,0 +1,13 @@
+# keep the build context minimal (faster uploads on Railway)
+.git
+.github
+__pycache__
+**/__pycache__
+*.pyc
+*.zip
+tests
+site
+docs
+*.md
+.env
+.env.example
