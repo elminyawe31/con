@@ -1,4 +1,4 @@
-# ملاحظات الإصدار v4.0.0 (بالعربية) — ريبو `con`
+# ملاحظات الإصدار v4.0.1 (بالعربية) — ريبو `con`
 
 هذا هو الإصدار متعدد الكابتشات الكامل لمشروعك. كل الكود مكتوب أصلاً من الصفر داخل هذا الريبو — لا توجد أي إشارة لأي مصدر خارجي في أي ملف.
 
@@ -21,7 +21,7 @@
 cd con-solver        # أي اسم اخترته عند فك الضغط - ليس con
 git init
 git add .
-git commit -m "con v4.0.0: multi-captcha (turnstile + recaptcha v2/v3/enterprise + hcaptcha)"
+git commit -m "con v4.0.1: multi-captcha (turnstile + recaptcha v2/v3/enterprise + hcaptcha)"
 git branch -M main
 git remote add origin https://github.com/elminyawe31/con.git
 git push -u origin main
@@ -30,9 +30,38 @@ git push -u origin main
 > لو الريبو موجود مسبقاً: `git clone https://github.com/elminyawe31/con con-solver` وانسخ الملفات فوقه ثم commit + push.
 > ملحوظة: اسم الريبو على GitHub يكون `con` عادي، لكن **لا تسمِّ أي مجلد محلي على Windows باسم `con`** — عند الاستنساخ ضع اسم مجلد مختلف (مثل المثال أعلاه).
 
-**لو ظهر خطأ عند فك الضغط مرة أخرى:** تأكد أن حجم الملف صحيح (~60KB) وأن اسمه `con-solver-v4.0.0.zip` — لو الحجم مختلف فالتحميل نفسه ناقص، أعد تحميله.
+**لو ظهر خطأ عند فك الضغط مرة أخرى:** تأكد أن حجم الملف صحيح (~60KB) وأن اسمه `con-solver-v4.0.1.zip` — لو الحجم مختلف فالتحميل نفسه ناقص، أعد تحميله.
 
 **بعدها على Railway:** New Project → Deploy from GitHub repo → اختر `con`. Target Port = 8191 (أو اترك 8080 — العملية تربط الاثنين).
+
+## تحديث v4.0.1 (إصلاح بعد الاختبار الحي على Railway)
+
+اختبرت النسخة المنشورة نقطة-نقطة: كل الحلول تعمل (Turnstile / reCAPTCHA v2 v3 Enterprise / hCaptcha / الكشف التلقائي / المهمة غير المتزامنة / siteverify). وجدت **خطأً واحداً**: عند إرسال قيمة `browser` غير مدعومة (مثل firefox) كان الخادم يرجع جسم استجابة مجرد رقم `400` بدل مغلّف الخطأ القياسي. السبب: دالة التحقق من المتصفح كانت ترجع `(body, code)` والمُستدعي يفكها فيصبح الخطأ رقم 400 فقط.
+
+**الإصلاح:** `_validate_browser` الآن ترجع `(None, error_body)` عند الفشل — فكل النقاط المتأثرة (`/v1`، `/solve`، `/clearance`، `/recaptcha/*`، `/hcaptcha/solve`) ترجع مغلّف خطأ صحيح مع رسالة واضحة. وأضفت اختبار انحدار يمنع تكرار هذا الخطأ، مع تعزيز اختبارات e2e.
+
+**كيف تحدّث نسختك المنشورة (دقيقة واحدة):**
+1. على GitHub، افتح الملف `elminyawe/orchestrator.py` في ريبو `con` → اضغط أيقونة القلم (Edit).
+2. في أعلى الملف، استبدل دالة `_validate_browser` كاملة بهذه النسخة:
+
+```python
+def _validate_browser(browser, started):
+    """Returns (browser, error_body). error_body is None when valid."""
+    if browser is None:
+        return None, None
+    browser = str(browser).strip().lower() or None
+    if browser and browser not in config.ALLOWED_BROWSERS:
+        return None, _error_body(
+            f"Unsupported browser '{browser}'; "
+            f"supported: {', '.join(config.ALLOWED_BROWSERS)}",
+            started, "InvalidInput")
+    return browser, None
+```
+
+3. Commit → سيعيد Railway النشر تلقائياً.
+4. لتحديث رقم الإصدار أيضاً (اختياري): عدّل `elminyawe/config.py` وغيّر `VERSION = "4.0.1"` — بعدها `GET /health` سيظهر `"version": "4.0.1"` فتتأكد أن التحديث وصل.
+
+أو الأبسط: ارفع ملفات `con-solver-v4.0.1.zip` كاملة فوق الريبو (Add file → Upload files → اسحب الكل).
 
 ## ما الجديد في v4.0.0
 

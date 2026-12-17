@@ -44,6 +44,13 @@ def test_v1_rejects_bad_url():
 def test_v1_rejects_bad_browser():
     r = client.post("/v1", json={"url": "https://example.com", "browser": "firefox"})
     assert r.status_code == 400
+    #  regression guard: the body must be a proper error envelope, not a
+    #  bare int or a nested tuple that json-dumps into a weird array
+    body = r.json()
+    assert isinstance(body, dict)
+    assert body["status"] == "error"
+    assert body["error"]["type"] == "InvalidInput"
+    assert "firefox" in body["message"]
 
 
 def test_solve_get_missing_url_maps_to_400():

@@ -24,14 +24,15 @@ log = logging.getLogger("elminyawe.api")
 
 
 def _validate_browser(browser, started):
+    """Returns (browser, error_body). error_body is None when valid."""
     if browser is None:
         return None, None
     browser = str(browser).strip().lower() or None
     if browser and browser not in config.ALLOWED_BROWSERS:
-        return (_error_body(
+        return None, _error_body(
             f"Unsupported browser '{browser}'; "
             f"supported: {', '.join(config.ALLOWED_BROWSERS)}",
-            started, "InvalidInput"), 400)
+            started, "InvalidInput")
     return browser, None
 
 
